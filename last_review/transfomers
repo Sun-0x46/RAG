@@ -109,37 +109,52 @@ b- positional decoding:
         4- positional infromation is then added to the embedding vectors 
         5- now the list vectors contain information about the position of each token in the sequence!
 
+    ==> the input is now a a list of vactors + positional informatio about token
+
 
 b- transfomers:
     the pipeline:
     tokenizer -> embedding layer -> positional information/decoding -> trasnfomer block -> output layer -> sampling/decoding -> deconetizer 
 
+    
+
+    tranfomer block:
+        this is where self attention comes into play! 
+
+        the first tranfomer block is where the model starts processing the relationships between the tokens using a mechanism called  self-attention
+
+        this is the step where we apply self-attention mechanism to the input to the understand the relationship between tokens 
+
+    1- whats self-attention?
+    self-attention allows each token to look at other tokens to see which ones are important to them 
+
+    consider the word "it" in this stirng:
+        "the cat drank the milik because it was thirsty"
+
+    self-attention helps the model to link "it" with the word "cat"
+    it does so by calculating attention score   ==> ATTENTION SCORE 
 
 
+    2- wow does attention work?
+
+    - self-attention:
+
+    self-attention takes the input matrix and creates 3 new vector for each token:  query, key, value 
+    query: what information is this token looking for?
+    key: what information does this token offer?
+    value: what information can this token contribute?
+
+    these are created by multipying each input vector by three learned weights metrics
+    Q = XWq
+    K = XWk
+    V = XWv
+
+    X == is our input matrix: embedding + positional information
+    W == Wq, Wk, Wv are the learned weights mterics
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    - 
+    
 
 
 
