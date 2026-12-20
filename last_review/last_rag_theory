@@ -1,0 +1,37 @@
+everything about AI:
+    - window context
+    - AI - tokenization
+    - rag: pipeline, lost in the middle problem, limited context window (context manager)
+    - self attention / multi head self attention
+    - toknize_input --> initial vectors --> posisional encoding --> self.attention -->
+    add+norm -->> feedforwardnetwork FFN --> final vecor of the last token --> multiply by      vocab's vectors --> logits ---> softmax(logits) = normalize --> sampling = next token 
+
+    - key, value calcule self attention
+    - bm25 calculation vs idf
+    - bm25 formula all variables. ila tzad variable B, chnou kaywa3 normalization 
+    - tweak all variables
+    - racall: intersection over union
+    - recall vs precision
+    - stop words - tokenizer
+    - fire: handle default method, path, pydantic, 
+    - transformers from input as query to output!
+    - layers + model dimention
+    - uuid 
+    - tensors vs numpy pythong list
+    - pickle to store python objects: embeddings, inverted idex
+
+bonus:
+    - semantic
+    - API
+    - hybrid
+    - cache
+
+======================================
+
+
+
+
+
+
+
+

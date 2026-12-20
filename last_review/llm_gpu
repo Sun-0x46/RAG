@@ -1,0 +1,14 @@
+GPU: vram and KV cache
+
+the main contrain of runnign an LLM model on a local machaine is the GPU, vram capacity is the main bottleneck
+
+
+KV cache sclaes with context
+
+
+Unified memory (Macs) behaves differently: 
+OS and display allocations carve into the usable pool, so treat total memory as a smaller effective budget than discrete VRAM.
+
+to run a powerful model -> you need a powerful GPU
+to have longer conversation -> you need to have a lot of VRAM
+

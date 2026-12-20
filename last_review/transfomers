@@ -1,0 +1,148 @@
+TRANSFORMERS:
+
+1- seq2seq:
+
+whats RNN?
+    RNN stands for recurrent neural network
+    its a type of neural network designed to process sequence of data, where the order of the data matters
+        text and sequence
+        speech and audio
+        language translation
+
+    basically its an LLM archetecture designed thats utilizes the previous text to predict the next token
+    ex:
+        the cat is drinking...  |   we process each word, and when we want to predict the next token, we rly on the previous wprds
+
+        the sky is...   | blue, cloudly, foggy | based on the previous we can predict taht the next token is blue 
+        we got blue because we processes each word at a time, and carried its output to the next word 
+        processed the -> processed sky -> processed is | we predicted blue 
+        the output of the processesing each word at a time, resulted in predicting blue as the next token! 
+    
+    ==> the general idea is that to get the next token, we process each word at a time and carried its result and that that to process the following word
+        till we reach the point where we need to predict the next token! 
+
+    say that we have a sentence of 10 tokens
+    and we processed up to 5 tokens, so the memoery of the model thats based on RNN is everything that we have from token 1st token to the 5th
+    we have absolutely no idea about the other 5 tokens that make the sentence 
+
+    1, 2, 3, 4, 5                       | 6, 7, 8, 9, 10
+    <------------>
+    model's memoery contains only this  | we have no idea about this.
+
+    --> this is the general idea of the RNN. memeory is formed form one seq2seq, and memoery hold only up to the N-th token 
+    --> memeory if formed sequence by sequence
+
+    down side of RNN:
+    the longer the text (sequcen) the harder it is for the model to remember anything
+    processing word seq by seq its computionally costy
+
+        - long seuqnces - slow compution 
+            
+        - vanishing and exploding gradients
+        - vanished memory
+
+
+
+
+
+
+2- ATTENTION IS ALL YOU NEED! 
+
+a- whats a vector?
+    a vector is a list of numbers that represent a token!!! 
+    the numbers inside the vectors are called embedding values, the represent the weight of each token
+
+    embedding matrix:
+    embedding matrix is a grid of tokens ids with its corresponding  vectors
+    it works as a look up table! 
+
+    we get the vactor of tokens by looking the embedding matrix, which is a like a grid that exists in the model
+    we look it up by passign the token id to that matrix
+
+    vactor == a row of numbers
+    embedding matrix == a collection of vectors 
+    embedding values == the numbers inside each vector
+
+    we provide an input, like, the cat is...
+    the string gets converted to tokens, then tokens ids 
+    we use tokens ids to look up for its corresponding vector in the embedding matrix 
+    we end up with a list of vectors that will go through the transfomers 
+
+
+
+b- positional decoding:
+    its a technique used in transfomers  to give the model information about the position of each token in a sequence
+    why do we need positional decoding?
+
+    look at this example:
+        - the cat chased the dog 
+        - the dog chased the cat 
+
+    the contained the exact same tokens, but the their meaning changes dramatically
+    the problem with embedding, is that it represnets tokens, and not their position in a sequence/sentence! 
+
+    a model needs to undertsand the position of each token, which token comes first, second or third...
+
+    how does positional decoding work?
+
+            input: the sky is blue
+
+    
+
+
+    after tokenization and embedding we get this:
+
+            Token	Embedding vector
+            
+            The	    [0.2, 0.5, 0.1]
+            sky	    [0.7, 0.3, 0.9]
+            is	    [0.4, 0.6, 0.2]
+            blue	[0.9, 0.1, 0.5]
+
+    now we need to find the position of each value! 
+    positioanl encoding provides positionl informatio for the tokens in the current sequence
+    
+    the pipeline:
+        1- tokenize the intput sequence and provide token_ids
+        2- embedding layer retreive teh vector of each token
+        3- positioanl encoding is generated for the seuqnce positions
+        4- positional infromation is then added to the embedding vectors 
+        5- now the list vectors contain information about the position of each token in the sequence!
+
+
+b- transfomers:
+    the pipeline:
+    tokenizer -> embedding layer -> positional information/decoding -> trasnfomer block -> output layer -> sampling/decoding -> deconetizer 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
