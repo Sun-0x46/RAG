@@ -125,6 +125,7 @@ b- transfomers:
 
         this is the step where we apply self-attention mechanism to the input to the understand the relationship between tokens 
 
+
     1- whats self-attention?
     self-attention allows each token to look at other tokens to see which ones are important to them 
 
@@ -134,15 +135,27 @@ b- transfomers:
     self-attention helps the model to link "it" with the word "cat"
     it does so by calculating attention score   ==> ATTENTION SCORE 
 
+    ==> self attention mechanism allows each token in the vector input to look at other tokens of the same sequence and asks this question: which token is important to me?
+    say that we have this example:
+            the cat drank the milk because it was  thirsty
+
+    when processing "it", attention mechanism will help the model to link "it" with "cat" rather than "milk"
+
+
 
     2- wow does attention work?
 
     - self-attention:
 
+    to calculate what each token should pay attention to with other tokens, the model creates representation of each token: query, key, value
+
+
     self-attention takes the input matrix and creates 3 new vector for each token:  query, key, value 
-    query: what information is this token looking for?
-    key: what information does this token offer?
-    value: what information can this token contribute?
+        query: what information is this token looking for?
+        key: what information does this token offer?
+        value: what information can this token contribute?
+
+
 
     these are created by multipying each input vector by three learned weights metrics
     Q = XWq
@@ -153,7 +166,9 @@ b- transfomers:
     W == Wq, Wk, Wv are the learned weights mterics
 
 
-    - 
+    - how do we get the value of these 3 vectors?
+
+
     
 
 

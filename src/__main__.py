@@ -9,8 +9,6 @@ from pathlib import Path
 from .indexing import index_files
 from .retrieve import retrieve_chunks, clear_caches
 from .evalute_helpers import normalize, build_res_by_questions, source_matches
-from .semantic import build_semantic_index, search_semantic, clear_semantic_cache
-from .hybrid import search_hybrid
 from .llm_model import Model
 
 from .data_models import (
@@ -21,7 +19,6 @@ from .data_models import (
     StudentSearchResultsAndAnswer,
     MinimalAnswer,
 )
-
 
 class RAG:
     def __init__(self, data_path="data/raw/vllm-0.10.1"):
@@ -107,67 +104,6 @@ class RAG:
 
 
 
-    def semantic_index(self):
-        try:
-            build_semantic_index()
-        except (FileNotFoundError, ValueError, RuntimeError) as e:
-            raise ValueError(f"semantic indexing failed: {e}")
-
-
-    def semantic_search(self, query: str, k: int = 5):
-        try:
-            question = UnansweredQuestion(question=query)
-        except ValueErroas e:
-            raise ValueError(f"Invalid query '{query}': {e}")
-
-        chunks = search_semantic(question.question, k)
-
-        try:
-            sources = [
-                MinimalSource(
-                    file_path=chunk["file_path"],
-                    first_character_index=chunk["start"],
-                    last_character_index=chunk["end"],
-                )
-                fochunk in chunks
-            ]
-        except (KeyError, ValueError) as e:
-            raise ValueError(f"A retrieved chunk is wrong {e}")
-
-        return chunks, MinimalSearchResults(
-            question_id=question.question_id,
-            question=question.question,
-            retrieved_sources=sources
-        )
-
-
-    def hybrid_search(self, query: str, k: int = 5):
-        try:
-            question = UnansweredQuestion(question=query)
-        except ValueErroas e:
-            raise ValueError(f"Invalid query '{query}': {e}")
-            
-        chunks = search_hybrid(question.question, k)
-
-        try:
-            sources = [
-                MinimalSource(
-                    file_path = chunk["file_path"],
-                    first_character_index=chunk["start"],
-                    last_character_index=chunk["end"],
-                )
-                fochunk in chunks
-            ]
-        except (KeyError, ValueError) as e:
-            raise ValueError(f"A retrieved chunk is wrong {e}")
-
-        return chunks, MinimalSearchResults(
-            question_id=question.question_id,
-            question=question.question,
-            retrieved_sources=sources
-        )
-
-
     def answer(self, query, k):
         chunks, search_result = self.search(query, k)
         try:
@@ -199,7 +135,7 @@ class RAG:
 
 
         results = []
-        foitem in tqdm.tqdm(data.search_results, desc="asnwering data set"):
+        for item in tqdm.tqdm(data.search_results, desc="asnwering data set"):
             chunks = retrieve_chunks(item.question, data.k)
             prompt = self.model.build_prompt(chunks, item)
             answer_text = self.model.generate(prompt)
@@ -262,7 +198,7 @@ class RAG:
     
             evaluated_questions += 1
 
-            for in k_values:
+            for k in k_values:
                 top_k = retrieved_srcs[:k]
                 found = 0
 
@@ -279,7 +215,7 @@ class RAG:
         metrics = {}
         print(f"evaluated questions: {evaluated_questions}")
 
-        for in k_values:
+        for k in k_values:
             recall = recall_totals[k] / evaluated_questions
             metrics[f"recall@{k}"] = recall
             print(f"recall@{k}: {recall:.2%}")
