@@ -1,8 +1,7 @@
 from pathlib import Path
-import bm25s
+#import bm25s
 import tqdm
-from .load_and_split import load_and_split, retrieve_files
-
+from .load_and_split import retrieve_files, load_and_split 
 
 
 def get_metadata(documents: list[Document]) -> Any:
@@ -23,16 +22,17 @@ def get_metadata(documents: list[Document]) -> Any:
 
 
 def index_files(chunk_size, path):
-    retrieved_files = retrieve_files(path)
-    documents = load_and_split(retrieved_files, chunk_size)
-    print(f"doc --> {documents[0]}")
-    content, metadata = get_metadata(documents)
+    try:
+        retrieved_files = retrieve_files(path)
+        documents = load_and_split(retrieved_files[10], chunk_size)
+        #print()
+        #for k in documents[2]:
+        #    if k == "text":
+        #        print(f"{k}:\n'{documents[2][k]}'")
+        #    else:
+        #        print(f"{k}:\n{documents[2][k]}")
 
-    #jsonl convert the indexed docs to a jsonl files!
-    records = [{**meta, "text": txt} for meta, txt in zip(metadata, content)]
-    
-    corpus_tokens = bm25s.tokenize(content)
-    indexer = bm25s.BM25()
-    indexer.index(corpus_tokens)
-    indexer.save("data/processed/bm25_index", corpus=records)
-    return records
+    except Exception as e:
+        print(f"[errooooooo] {e}")
+
+

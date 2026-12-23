@@ -9,6 +9,25 @@ things to understand about the code:
 
                             ====================================
 
+1- pipeline:
+    - load and split:
+        a- load files
+        b- split files based on type of files | change build splitter
+        from imported recursive to something else
+        c- add to a list of documetns | change documents
+        d- get metadata
+   
+    - index BM25
+        a- tokenize based on BM25
+        b- index based on BM25
+        c- save in a separate file 
+
+
+   - retrieve relevent chunks 
+    
+
+    
+
 
 
 
