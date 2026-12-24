@@ -8,8 +8,6 @@ def retrieve_files(path) -> list:
     try:
         i = 0
         for item in path.rglob("*"):
-            if item.name == "find_cuda_init.py":
-                print(f"-----------___>>>>   {item} == {i}")
             if (
                 item.is_file()
                 and item.suffix.lower() in valid_files
@@ -24,14 +22,12 @@ def retrieve_files(path) -> list:
 
 
 
-
 def load_file(file:Path) -> str:
     try:    
         with open(file, "r", encoding="utf-8") as f:
             return f.read()
     except (OSError, UnicodeDecodeError) as e:
         raise ValueError(f"Could not read a file: {e}")
-
 
 
 
@@ -108,6 +104,7 @@ def split_recursive(text: str, separators: list, chunk_size: int) -> list:
     return chunks
 
 
+
 def split_code(text: str, chunk_size: int) -> list:
     if chunk_size <= 0:
         raise ValueError("Invalid chunk_size")
@@ -118,6 +115,7 @@ def split_code(text: str, chunk_size: int) -> list:
     return [chunk.strip() for chunk in chunks if chunk.strip()]
 
 
+
 def load_and_split(files: list[Path], chunk_size: int) -> list[dict]:
     if not isinstance(chunk_size, int):
         raise ValueError("Chunk size must be an int")
@@ -125,33 +123,24 @@ def load_and_split(files: list[Path], chunk_size: int) -> list[dict]:
     if not 0 <= chunk_size <= 2000:
         raise ValueError("Chunk size must be between 0 and 2000")
 
-    print(files)
     documents = []
     flag = 0  
-    content = load_file(files)
-    
-    #chunks = split_text(content, chunk_size)
 
-    chunks = split_code(content, chunk_size, 10)
-    print(len(chunks))
-
-
-        #if file.suffix == ".py" and flag == 1:
-        #    chunks = split_code(content, chunk_size)
-        #else:
-        #chunks = split_text(content, chunk_size)
-        #
-        #for chunk in chunks:
-        #    documents.append({
-        #        "text": chunk["text"],
-        #        "start": chunk["start"],
-        #        "end": chunk["end"]
-        #    })
+    for file in files:
+        content = load_file(file)
+        if file.suffix == ".py" and flag == 1:
+            chunks = split_code(content, chunk_size)
+        else:
+            chunks = split_text(content, chunk_size)
+        
+        for chunk in chunks:
+            documents.append({
+                "text": chunk["text"],
+                "start": chunk["start"],
+                "end": chunk["end"]
+            })
     
 
-    return documents 
-
-
-
+    return documents
 
 
