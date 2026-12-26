@@ -136,6 +136,7 @@ def load_and_split(files: list[Path], chunk_size: int) -> list[dict]:
         for chunk in chunks:
             documents.append({
                 "text": chunk["text"],
+                "file_path": str(file),
                 "start": chunk["start"],
                 "end": chunk["end"]
             })

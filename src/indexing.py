@@ -2,40 +2,44 @@ from pathlib import Path
 #import bm25s
 import tqdm
 from .load_and_split import retrieve_files, load_and_split 
-
+from .tokenizer import tokenize_bm25
+from .bm25_indexer import calculate_tf, calculate_df, calculate_doc_len, calculate_idf
 
 #def get_metadata(documents: list[Document]) -> Any:
-#    content: list[str] = []
-#    metadata: list[dict] = []
-#
-#    for doc in tqdm.tqdm(documents, desc="MB25S INDEXING"):
-#        content.append(doc.page_content)
-#        metadata.append(
-#            {
-#                "file_path": doc.metadata["source"],
-#                "start": doc.metadata["start_index"],
-#                "end": doc.metadata["start_index"] + len(doc.page_content),
-#            }
-#        )
-#    return content, metadata
-
-
 
 def index_files(chunk_size, path):
     try:
         retrieved_files = retrieve_files(path)
         documents = load_and_split(retrieved_files, chunk_size)
-        print(len(documents))
+        tokens = []
+        for doc in documents:
+            token = tokenize_bm25(doc["text"])
+            tokens.append(token)
 
-        #print("=========================code split========================\n\n")
-        #documents = load_and_split(retrieved_files[2], chunk_size)
+        #for doc, t in zip(documents, tokens):
+        #    print(f"text: {doc["text"]}\ntokens: {t}")
+        #    print("=" * 20)
 
-        #print()
-        #for k in documents[2]:
-        #    if k == "text":
-        #        print(f"{k}:\n'{documents[2][k]}'")
-        #    else:
-        #        print(f"{k}:\n{documents[2][k]}")
+        for chunk in tokens[:3]:
+            print(chunk)
+            print()
+        print("\n================\n")
+        tf = calculate_tf(tokens[:3])
+        for v in tf:
+            print(v)
+            print()
+        
+
+        df = calculate_df(tokens[:3])
+        for k in df:
+            print(f"{k}: {df[k]}")
+
+
+        documents_length, average = calculate_doc_len(tokens)
+        
+
+        idf = calculate_idf(df, len(documents_length))
+        
 
     except Exception as e:
         print(f"[errooooooo] {e}")

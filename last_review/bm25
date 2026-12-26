@@ -1,0 +1,342 @@
+bm25:
+its a mathematical ranking and collection of data structure
+
+
+1- the problem that bm25 solves:
+
+imagine you have 1000 chunks!
+a user search for this query: hoq does python work?
+
+you need to find the quries that are relevent
+a basic approach would be to count how many words in the query appeared in each chunk!
+
+
+
+- some words are more informative than others
+- a word appearing in almost every document isnt very useful for distinguishing chunks
+- a document containing a query word 20 times, doesnt mean that the chunk is 20 times imprtant
+- long documents natrually contain more words
+
+BM25 addresses these problems
+BM25 is a lexical retrieval algorithm that assigns a relevance score to each document based on the query terms it contain
+
+it doesnt understand semantic meaning like an embedding model, it uses words matching words!
+
+============================================================================
+
+bm25 = idf x tf
+
+understand IDF:
+it calculates how frequent a term across the entire document collections, to see how informative it is 
+
+imagine you have 1000 chunks
+consider these 2 words:
+python == appears in 800 chunks
+propogration == appears in 10 chunk
+
+which is important to distinguish one chunk from another
+usually backpropogation
+
+
+lets measure how informative a term across document collections
+THE IDF FORMULA:
+
+N = 1000 chunks 
+
+lets take these 3 terms:
+- python:   800
+- neural    100 
+- propogration: 5 
+
+python appears 800 times, finding doesnt tell us how informative some particular documents are 
+neural is more informative, becuase fewer documents contian this term 
+
+propogration appears in 5, finding it is a strong indication that a document is more informative! 
+
+this is the rule of idf, the rarer a term appears across documents the more informative it tends ot be 
+
+
+before we understand IDF, we need to understand these 2 variables: n and df 
+
+N: total number of documents/chunks (this is what our chunkers produced)
+df(t) = represnet the number of documents containing a particular term [how many documents contain this specififc term]
+
+if a document continas a term more than once, it would still be counted as once!
+document 1: python, python, python, python
+df would still count these 4 as only one 
+
+python: document 1 == 1 (eventho it has 4 occurances of python 4 times )
+
+
+so far:
+    high DF == common term == lower importance
+    lower df == rarer term == higher importance
+
+we need now a formulat to convert DF into numerical weight
+
+this is where IDF comes in 
+
+IDF = in (n / df) 
+
+n = number of documents 
+df = it counts the number of ducmnets a term appears in those documents: python = 3 documents (if pyhton is mentioned more than once in a single document, it still counts as one) 
+
+
+say python appears in all 1000 documents:
+
+n / df == 1000 / 1000 = 1 
+n / n = 1 
+
+if a term appears only in a single document:
+
+n / df == 1000 / 1 = 1000 
+1 / n == n 
+
+therefor common terms produces score closer to 1 
+rarer produces higher scores 
+
+why we use natural algorithms:
+
+imagine a term appears in a single document 
+n = 1000 
+n / 1 == 1000
+
+1000 documents would give higher scores/weights if we used it directely
+
+natural algorithm compresses these values:
+
+in(1) == 0 
+
+in(10) = 2.303
+in(100) = 4.606
+in(1000) = 6.908
+
+in() natural algorithm gives more managble weights 
+
+THE IDF formual used in BM25:
+
+IDF = int(1 + (n - df + 0.5 / df + 0.5) )
+
+0.5 == smoothing
+1 == keeps the algorithm input positive and produces nonnegative input 
+
+in the idf of bm25, we count the n - df / df and not n / df 
+why calculate n - df? 
+
+100 documents, python = 5 
+
+100 - 5 = 95 / 5 
+
+95 + 0.5 | 0.5 == smoothing constant
+
+=========================================================
+
+
+TF term frequency 
+
+tf counts how frequenty does a term appear in a single document 
+
+doc 1 == 3 frequencies of pythong 
+doc 2 == 3 frequencies of learning 
+
+
+say the user's query contains python 
+we take the term query, and see how many times it appeasr in each document 
+
+TF = f(t, d) 
+
+t = term we searching for 
+d - documents 
+
+
+TF = f(t, d) 
+this only counts the frequence of a term in every document
+
+
+its not enough for BM25 
+
+imagine this:
+
+doc 1 = 10 words / python appeared 3 times
+doc 1 = 1000 words / python appeared 3 times
+
+both documents have the tf of 3 times 
+
+this itroduces a problem, document length! 
+BM25 doesnt use a simple tf, it uses a formula that adjusts term frequency accorind to document length
+
+
+lets understand the variables 
+
+    - f(t, d) --> term frequency in every document
+    - k1 -> controls how quickly tf saturates 
+    - b -> control document length normalization 
+    - |d| -> number of tokens in that document
+    - avgdl -> avergane number of tokens across all documents
+
+
+--> we need to handle term satruration and length normalization
+
+- term satruration: why repeated terms have diminishing returns 
+
+imagine searching for python
+compare these documents:
+
+    - d1 = 1
+    - d2 = 2 
+    - d3 = 5 
+    - d4 = 10 
+    - d5 = 100 
+
+
+does d5 mean is 100 times more important than the other documents because it contains the term 100 times?
+NO! 
+
+BM25 solves this by introducing tf satruration! 
+lets ignore document length for now 
+
+
+k1 = 1.5 
+
+
+this makes our score for tf different from bm25 
+
+Frequency \(f\)	BM25 TF
+
+TF              BM25
+0	            0
+1	            1.000
+2	            1.429
+3	            1.667
+5	            1.923
+10	            2.174
+20	            2.326
+100	            2.463
+
+
+whats k1?
+
+paramter that controls tf satruration
+
+f(f, d) == 2 
+
+k1 = 1.5 
+
+then:
+    f(t,D)(k_1+1)
+
+    2(1.5+1) == 2(2.5)
+    
+    so we multiple == 2 * 2.5 = 5 
+
+    
+then we devide by f(2) + k1(1.5)
+
+the result for saturation is this:
+    tf = 2  | k1 = 1 
+
+    tf =    f(t, d)(k1 + 1)
+            ---------------
+                tf(2) + k1  
+
+
+the result is this: 
+    2 * (1.5 + 1 = 2.5) = 5 
+    2 + 1.5 = 3.5 
+
+    5 / 3.5 = 1.42
+--------------------------------------------------------------------------------------------------------------
+
+length normalization:
+
+say we have 2 docuemtns:
+the length of these 2 docuemts is this:
+
+d1 = 10 
+d2 = 100 
+
+both have the same term appear 2 times in the document 
+
+--> without length mormalizaito, both acheive the same score 
+
+the satruration formaul is this: 
+            
+            tf = tf(t. d)(k1 + 1) / f(t. d) + k1 
+
+but with length normalization, it becomes this: 
+            tf = tf(t, d)(k1 + 1) / f(t,d) + k1 (1 - b + b=d/average)
+
+
+    d = number of tokens in each document 
+    avg = average number of all tokens in all documents 
+    b = how strongly the term affects the score 
+    1 = is a constant, functions as a baseline for the 
+
+
+    average:
+    say we have 3 documents: 100, 200, 300 
+    avergae = 100 + 200 + 300 / 3 = 200
+
+    
+    we take d, thats the number of tokens in each document and devide it by average tokens
+
+    d / avg 
+
+
+
+    b:
+    given value that controls how the length controls the value 
+        b = 0.75 usually
+    
+    
+    (1 - b) x 1 + b * d / average
+
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
