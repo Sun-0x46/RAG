@@ -10,8 +10,6 @@ from .bm25_indexer import (
         save_index
     )
 
-#def get_metadata(documents: list[Document]) -> Any:
-
 def index_files(chunk_size, path):
     try:
         retrieved_files = retrieve_files(path)

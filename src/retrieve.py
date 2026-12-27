@@ -10,7 +10,8 @@ def retrieve_chunks_cached(query: str, k: int, index_path: str):
     scores = calculate_bm25(query_tokens, indexer)
     documents = indexer["documents"]
 
-    #if len(scores) != len(documents): return error 
+    #if len(scores) != len(documents):
+    #    raise ValueError()
     
     results = []
     for doc_id, score in enumerate(scores):

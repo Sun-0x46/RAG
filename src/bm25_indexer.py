@@ -83,7 +83,6 @@ def calculate_bm25(query_tokens: list[str], index: dict) -> list[float]:
     k1 = 1.5 
     b = 0.75 
 
-
     tf = index["tf"]
     df = index["df"]
     idf = index["idf"]

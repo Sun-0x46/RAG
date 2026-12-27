@@ -2,7 +2,6 @@ import sys
 import fire
 import json
 import tqdm
-#import bm25s
 
 from pathlib import Path
 
@@ -77,24 +76,23 @@ class RAG:
 
         return chunks, search_result
 
-        #try:
-        #    sources = [
-        #        MinimalSource(
-        #            file_path=chunk["file_path"],
-        #            first_character_index=chunk["start"],
-        #            last_character_index=chunk["end"],
-        #        )
-        #        for chunk in chunks
-        #    ]
-        #except (KeyError, ValueError) as e:
-        #    raise ValueError(f"A retrieved chunk is wrong {e}")
 
-        #return chunks, MinimalSearchResults(
-        #    question_id=question.question_id,
-        #    question=question.question,
-        #    retrieved_sources=sources
-        #)
+    def answer(self, query, k):
+        chunks, search_result = self.search(query, k)
+        try:
+            prompt = self.model.build_prompt(chunks, search_result)
+            generated_answer= self.model.generate(prompt)
+            print(generated_answer)
+            print("========================\n\n")
+        except (ValueError, RuntimeError, MemoryError) as e:
+            raise ValueError(f"Answegeneration failed fo'{query}': {e}")
 
+        return MinimalAnswer(
+            question_id=search_result.question_id,
+            question=search_result.question,
+            retrieved_sources=search_result.retrieved_sources,
+            answer=generated_answer
+        )
 
 
 
@@ -132,23 +130,6 @@ class RAG:
     #        raise ValueError("Couldnt write the search in di'{save_dirctory}: {e}'")
 
 
-
-    def answer(self, query, k):
-        chunks, search_result = self.search(query, k)
-        try:
-            prompt = self.model.build_prompt(chunks, search_result)
-            generated_answer= self.model.generate(prompt)
-            print(generated_answer)
-            print("========================\n\n")
-        except (ValueError, RuntimeError, MemoryError) as e:
-            raise ValueError(f"Answegeneration failed fo'{query}': {e}")
-
-        return MinimalAnswer(
-            question_id=search_result.question_id,
-            question=search_result.question,
-            retrieved_sources=search_result.retrieved_sources,
-            answer=generated_answer
-        )
 
 
 
@@ -258,7 +239,7 @@ def main() -> None:
     try:
         fire.Fire(RAG)
     except KeyboardInterrupt:
-        print(f"\n[Interrupted] Program was Interrupted", file=std.stderr)
+        print(f"\n[Interrupted] Program was Interrupted", file=sys.stderr)
     except ValueError as e:
         print(f"[Error] {e}")
         sys.exit(1)
