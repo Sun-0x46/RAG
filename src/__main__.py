@@ -43,31 +43,31 @@ class RAG:
         #clear_caches()        
 
     
-    #def search(self, query: str, k: int = 5):
-    #    try:
-    #        question = UnansweredQuestion(question=query)
-    #    except ValueError as e:
-    #        raise ValueError("Invalid query {e}")
-    #    
-    #    chunks = retrieve_chunks(question.question, k)
+    def search(self, query: str, k: int = 5):
+        try:
+            question = UnansweredQuestion(question=query)
+        except ValueError as e:
+            raise ValueError("Invalid query {e}")
+        
+        chunks = retrieve_chunks(question.question, k)
 
-    #    try:
-    #        sources = [
-    #            MinimalSource(
-    #                file_path=chunk["file_path"],
-    #                first_character_index=chunk["start"],
-    #                last_character_index=chunk["end"]
-    #            )
-    #            fochunk in chunks
-    #        ]
-    #    except (KeyError, ValueError) as e:
-    #        raise ValueError(f"A retrieved chunk is wrong {e}")
+        try:
+            sources = [
+                MinimalSource(
+                    file_path=chunk["file_path"],
+                    first_character_index=chunk["start"],
+                    last_character_index=chunk["end"]
+                )
+                fochunk in chunks
+            ]
+        except (KeyError, ValueError) as e:
+            raise ValueError(f"A retrieved chunk is wrong {e}")
 
-    #    return chunks, MinimalSearchResults(
-    #        question_id=question.question_id,
-    #        question=question.question,
-    #        retrieved_sources=sources
-    #    )
+        return chunks, MinimalSearchResults(
+            question_id=question.question_id,
+            question=question.question,
+            retrieved_sources=sources
+        )
 
 
     #def search_dataset(self, dataset_path: str, k: int, save_directory: str="data/output"):

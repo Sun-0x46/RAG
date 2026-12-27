@@ -1,14 +1,16 @@
 import json
-import bm25s
+#import bm25s
 
 from pathlib import Path
-from functools import lru_cache
+from .tokenizer import tokenize_bm25
+#from functools import lru_cache
+from .bm25_indexer import load_index
 
 #redundant
 INDEX_PATH = Path("data/processed/bm25_index")
 
 #indexing caching
-@lru_cache(maxsize=1)
+#@lru_cache(maxsize=1)
 def load_index(index_path: str):
     #print("load_index")
     try:
@@ -19,7 +21,7 @@ def load_index(index_path: str):
         raise ValueError(F"Failed to load the BM25 index from '{index_path}': {e}")
 
 
-@lru_cache(maxsize=1)
+#@lru_cache(maxsize=1)
 def load_corpus(corpus_path: str):
     #print("load_corpus")
     try:
@@ -33,8 +35,9 @@ def load_corpus(corpus_path: str):
         raise ValueError(f"Failed to load '{corpus_path}': {e}")
 
 
-@lru_cache(maxsize=512)
+#@lru_cache(maxsize=512)
 def retrieve_chunks_cached(query: str, k: int, index_path: str):
+    #indexer = load_index(index_path)
     indexer = load_index(index_path)
     query_tokens = bm25s.tokenize([query])
 
@@ -84,8 +87,8 @@ def retrieve_chunks(query: str, k: int = 5):
     return [dict(chunk) for chunk in results]
 
 
-def clear_caches():
-    retrieve_chunks_cached.cache_clear()
-    load_corpus.cache_clear()
-    load_index.cache_clear()
+#def clear_caches():
+#    retrieve_chunks_cached.cache_clear()
+#    load_corpus.cache_clear()
+#    load_index.cache_clear()
 

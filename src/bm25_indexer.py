@@ -1,3 +1,22 @@
+import math
+import json
+from pathlib import Path
+
+
+path = Path("data/processed/bm25_index.json")
+
+def save_index(doc_index: dict):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(doc_index, f, indent=4, ensure_ascii=False)
+
+def load_index(file: str):
+    try:
+        with path.open("r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        raise ValueError(f"Couldnt load the index file: {e}")
+
 
 def calculate_tf(doc_tokens):
     term_frequencies = []
@@ -57,11 +76,3 @@ def calculate_idf(doc_freq, docs_total):
         )
     
     return idf
-
-
-
-
-
-
-
-
