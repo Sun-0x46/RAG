@@ -1,4 +1,5 @@
 .venv
 data/raw/vllm-0.10.1
+data/processed/bm25_index.json
 __pycache__/
 datasets_public
