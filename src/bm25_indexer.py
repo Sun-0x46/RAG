@@ -76,3 +76,48 @@ def calculate_idf(doc_freq, docs_total):
         )
     
     return idf
+
+
+
+def calculate_bm25(query_tokens: list[str], index: dict) -> list[float]:
+    k1 = 1.5 
+    b = 0.75 
+
+
+    tf = index["tf"]
+    df = index["df"]
+    idf = index["idf"]
+    doc_len = index["documents_length"]
+    average = index["average"]
+
+    scores = []
+
+    for doc_id, doc_tf in enumerate(tf):
+        score = 0.0 
+        
+        for token in set(query_tokens):
+            frequency = doc_tf.get(token, 0)
+
+            if frequency == 0:
+                continue
+
+            term_idf = idf.get(token, 0)
+            doc_length = doc_len[doc_id]
+
+            length_normalization = (
+                1 - b + b * (doc_length / average)
+            )
+
+            term_tf = (
+                frequency * (k1  + 1) / (frequency + k1 * length_normalization)
+            )
+
+            score += term_idf * term_tf
+        
+        scores.append(score)
+
+    return scores
+
+
+
+

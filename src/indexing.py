@@ -32,6 +32,7 @@ def index_files(chunk_size, path):
             "tf": tf,
             "df": df,
             "documents_length": documents_length,
+            "average": average,
             "idf": idf
         })
         

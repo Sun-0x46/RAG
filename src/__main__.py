@@ -7,9 +7,9 @@ import tqdm
 from pathlib import Path
 
 from .indexing import index_files
-#from .retrieve import retrieve_chunks, clear_caches
-#from .evalute_helpers import normalize, build_res_by_questions, source_matches
-#from .llm_model import Model
+from .retrieve import retrieve_chunks
+from .evalute_helpers import normalize, build_res_by_questions, source_matches
+from .llm_model import Model
 
 from .data_models import (
     UnansweredQuestion,
@@ -28,11 +28,11 @@ class RAG:
             print("Data path does not exist!", file=sys.stderr)
             sys.exit(1)
 
-        #try:
-        #    self.model = Model()
-        #except RuntimeError as e:
-        #    print(f"Could not load the model: {e}", file=sys.stderr)
-        #    sys.exit(1) 
+        try:
+            self.model = Model()
+        except RuntimeError as e:
+            print(f"Could not load the model: {e}", file=sys.stderr)
+            sys.exit(1) 
 
 
     def index(self, max_chunk_size: int = 2000):
@@ -40,7 +40,6 @@ class RAG:
             index_files(max_chunk_size, self.path)
         except (FileExistsError, ValueError, OSError, RuntimeError) as e:
             raise RuntimeError("Indexing failed: {e}") from e
-        #clear_caches()        
 
     
     def search(self, query: str, k: int = 5):
@@ -50,24 +49,55 @@ class RAG:
             raise ValueError("Invalid query {e}")
         
         chunks = retrieve_chunks(question.question, k)
+        for chunk in chunks:
+            print(f"Score: {chunk['score']:.4f}")
+            print(f"File: {chunk['file_path']}")
+            print(f"Start: {chunk['start']}")
+            print(f"End: {chunk['end']}")
+            print(f"Text: {chunk['text']}")
+            print("-" * 80)
 
         try:
             sources = [
                 MinimalSource(
                     file_path=chunk["file_path"],
                     first_character_index=chunk["start"],
-                    last_character_index=chunk["end"]
+                    last_character_index=chunk["end"],
                 )
-                fochunk in chunks
+                for chunk in chunks
             ]
-        except (KeyError, ValueError) as e:
-            raise ValueError(f"A retrieved chunk is wrong {e}")
+        except (KeyError, ValueError, TypeError) as e:
+            raise ValueError(f"Invalid retrieved chunk: {e}") from e
 
-        return chunks, MinimalSearchResults(
+        search_result = MinimalSearchResults(
             question_id=question.question_id,
             question=question.question,
-            retrieved_sources=sources
+            retrieved_sources=sources,
         )
+
+        return chunks, search_result
+
+        #try:
+        #    sources = [
+        #        MinimalSource(
+        #            file_path=chunk["file_path"],
+        #            first_character_index=chunk["start"],
+        #            last_character_index=chunk["end"],
+        #        )
+        #        for chunk in chunks
+        #    ]
+        #except (KeyError, ValueError) as e:
+        #    raise ValueError(f"A retrieved chunk is wrong {e}")
+
+        #return chunks, MinimalSearchResults(
+        #    question_id=question.question_id,
+        #    question=question.question,
+        #    retrieved_sources=sources
+        #)
+
+
+
+
 
 
     #def search_dataset(self, dataset_path: str, k: int, save_directory: str="data/output"):
@@ -103,20 +133,22 @@ class RAG:
 
 
 
-    #def answer(self, query, k):
-    #    chunks, search_result = self.search(query, k)
-    #    try:
-    #        prompt = self.model.build_prompt(chunks, search_result)
-    #        generated_answe= self.model.generate(prompt)
-    #    except (ValueError, RuntimeError, MemoryError) as e:
-    #        raise ValueError(f"Answegeneration failed fo'{query}': {e}")
+    def answer(self, query, k):
+        chunks, search_result = self.search(query, k)
+        try:
+            prompt = self.model.build_prompt(chunks, search_result)
+            generated_answer= self.model.generate(prompt)
+            print(generated_answer)
+            print("========================\n\n")
+        except (ValueError, RuntimeError, MemoryError) as e:
+            raise ValueError(f"Answegeneration failed fo'{query}': {e}")
 
-    #    return MinimalAnswer(
-    #        question_id=search_result.question_id,
-    #        question=search_result.question,
-    #        retrieved_sources=search_result.retrieved_sources,
-    #        answer=generated_answer
-    #    )
+        return MinimalAnswer(
+            question_id=search_result.question_id,
+            question=search_result.question,
+            retrieved_sources=search_result.retrieved_sources,
+            answer=generated_answer
+        )
 
 
 
