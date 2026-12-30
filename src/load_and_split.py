@@ -74,46 +74,35 @@ def split_text(text: str, chunk_size: int, overlap: int = 50) -> list:
 
 
 
-def split_recursive(text: str, separators: list, chunk_size: int) -> list:
-    if len(text) <= chunk_size:
-        return [text]
-
-    if not separators:  # nothing left to split on: cut by length
-        return [text[i:i + chunk_size] for i in range(0, len(text), chunk_size)]
-
-    separator = separators[0]
-    chunks = []
-    current = ""
-
-    for i, part in enumerate(text.split(separator)):
-        if i > 0:
-            part = separator + part
-
-        if len(current) + len(part) <= chunk_size:
-            current += part
-        else:
-            chunks.append(current)
-            current = ""
-
-            if len(part) > chunk_size:
-                chunks.extend(split_recursive(part, separators[1:], chunk_size))
-            else:
-                current = part
-
-    chunks.append(current)
-    return chunks
-
-
-
-def split_code(text: str, chunk_size: int) -> list:
+def split_code(text: str, chunk_size: int) -> list[dict]:
     if chunk_size <= 0:
         raise ValueError("Invalid chunk_size")
 
-    separators = ["\nclass ", "\ndef ", "\n\tdef ", "\n\n", "\n", " "]
-    chunks = split_recursive(text, separators, chunk_size)
+    # 1. get the lines, cutting any that are longer than chunk_size
+    pieces = []
+    for line in text.splitlines(keepends=True):
+        for i in range(0, len(line), chunk_size):
+            pieces.append(line[i:i + chunk_size])
 
-    return [chunk.strip() for chunk in chunks if chunk.strip()]
+    # 2. group the pieces into chunks
+    documents = []
+    current = ""
+    start = 0
 
+    for piece in pieces:
+        if len(current) + len(piece) > chunk_size:
+            end = start + len(current)
+            documents.append({"text": current, "start": start, "end": end})
+            start = end
+            current = ""
+
+        current += piece
+
+    # 3. save the last chunk
+    if current:
+        documents.append({"text": current, "start": start, "end": start + len(current)})
+
+    return documents
 
 
 def load_and_split(files: list[Path], chunk_size: int) -> list[dict]:
@@ -124,22 +113,19 @@ def load_and_split(files: list[Path], chunk_size: int) -> list[dict]:
         raise ValueError("Chunk size must be between 0 and 2000")
 
     documents = []
-    flag = 0  
-
     for file in files:
         content = load_file(file)
-        if file.suffix == ".py" and flag == 1:
-            chunks = split_code(content, chunk_size)
-        else:
-            chunks = split_text(content, chunk_size)
+        splitter = split_code if file.suffix == "py" else split_text
         
-        for chunk in chunks:
-            documents.append({
-                "text": chunk["text"],
-                "file_path": str(file),
-                "start": chunk["start"],
-                "end": chunk["end"]
-            })
+        #if file.suffix.lower() == ".py":
+        #    chunks = split_code(content, chunk_size)
+        #else:
+        #    flag += 1
+        #    continue
+
+
+        for chunk in splitter(content, chunk_size):
+            documents.append({**chunk, "file_path": str(file)})
     
 
     return documents

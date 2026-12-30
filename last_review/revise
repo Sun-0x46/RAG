@@ -1,0 +1,31 @@
+
+map:
+   1- index:
+        - indexing -> F:
+            - retrieve_file 
+            - load_and_split -> F:
+                - retrieve_files
+                - save_index 
+                - split_text
+                - split_code -> recursive
+                - load_and_split
+            - tokenize_bm25 
+            - BM25_index:
+                calculate tf, df, doc_lenght, average, idf
+            -> return: {docs, tokens, tf, df, doc_length, average, idf}
+
+   2- search:
+        - retrieve -> F:
+            - retrieve_chunks
+            - BM25_indexer -> F:
+                - load_index 
+                - calculate BM25 
+            
+   3- answer:
+        - llm_model:
+            - build prompt
+            - generate
+
+
+    4- evalute:
+        - 

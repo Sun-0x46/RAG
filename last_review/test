@@ -1,0 +1,115 @@
+1- retrieve files:
+2- load and split:
+    - save_index
+    - split code and text
+
+3- tokenize 
+
+
+
+
+4- models:
+    - unasnwer question: search
+        - question_id: id 
+        - question: str
+
+    - minimal source: search 
+        - file path
+        - first char index
+        - last char index
+
+    - minimal answer: 
+        - file path
+        - first char index
+        - last char index
+        - answer 
+
+    - student_search_result:
+        - list[minimal source]
+        - k 
+
+    - student_search_result_answer
+        - list[ minimal answer]
+        - k 
+
+5- data_dict:
+    
+    index:
+        chusnk = split_code_text: -> dict[text, start, end] ==> chunks
+
+        documents = load_and_split -> documents[dict[**chunk, file_path: str(file)]] ==> chunk f chunks         
+
+        tokens = toknize(documents)
+
+        BM25_index -> tokens | calculate: tf, df, average, docement_length, idf  
+
+
+    search:
+        retreive_chusnk:
+            - toknize query
+            - load_indexer: BM25_INDEXER
+            - scores: calculate_bm25(query_token, bm25_indexer)
+            - ==> undersyadn docs + scores ==> sort from bigger doc to lowest 
+
+        --> unasnwered question: q_id, q 
+        --> minimal search result: q_id, q, minimalsrouce
+                                                file_path, first_char, last_char 
+
+        --> minimal 
+    answer: 
+        give query + k 
+        call search -> chunks 
+        put chusnk in llm model 
+        --> minimal answer
+
+    evaluate:
+        evalute works only with search_data_set
+
+=======================================================================
+
+search_dataset: dataset_path, save_directory, k 
+
+cat 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

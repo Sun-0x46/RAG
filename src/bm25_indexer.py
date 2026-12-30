@@ -59,7 +59,7 @@ def calculate_doc_len(doc_tokens):
         document_len.append(len(tokens))
 
     if not document_len:
-        return 0.0
+        return [], 0.0
 
     average_doc_len = sum(document_len) / len(document_len)
 

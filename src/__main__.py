@@ -2,7 +2,6 @@ import sys
 import fire
 import json
 import tqdm
-
 from pathlib import Path
 
 from .indexing import index_files
@@ -40,7 +39,8 @@ class RAG:
         except (FileExistsError, ValueError, OSError, RuntimeError) as e:
             raise RuntimeError("Indexing failed: {e}") from e
 
-    
+
+
     def search(self, query: str, k: int = 5):
         try:
             question = UnansweredQuestion(question=query)
@@ -48,14 +48,6 @@ class RAG:
             raise ValueError("Invalid query {e}")
         
         chunks = retrieve_chunks(question.question, k)
-        for chunk in chunks:
-            print(f"Score: {chunk['score']:.4f}")
-            print(f"File: {chunk['file_path']}")
-            print(f"Start: {chunk['start']}")
-            print(f"End: {chunk['end']}")
-            print(f"Text: {chunk['text']}")
-            print("-" * 80)
-
         try:
             sources = [
                 MinimalSource(
@@ -77,6 +69,42 @@ class RAG:
         return chunks, search_result
 
 
+
+
+    def search_dataset(self, dataset_path: str, k: int, save_directory: str="data/output"):
+        data_path = Path(dataset_path)
+        save_directory = Path(save_directory)
+
+        try:
+            with data_path.open("r", encoding="utf-8") as f:
+                data = json.load(f)
+        except FileNotFoundErroas e:
+            raise FileNotFoundError("Dataset not found {data_path}")
+        except json.JSONDecodeErroas e:
+            raise ValueError("dataset {data_path} is not valid JSON")
+
+
+                
+        data = data.get("rag_questions", data.get("question"))
+
+        result = []
+        for q in tqdm.tqdm(data, desc="Searching Dataset"):
+            chunks, res = self.search(q["question"], k)
+            result.append(res)
+
+        #===============
+        try:
+            a = StudentSearchResults(search_results=result, k=k)
+            save_directory.mkdir(parents=True, exist_ok=True)
+            output_path = save_directory / (f"{data_path.stem}_search_results.json")
+            with output_path.open("w", encoding="utf-8") as file:
+                json.dump(a.model_dump(mode='json'), file, indent=4)
+        
+        except OSError as e:
+            raise ValueError("Couldnt write the search in di'{save_dirctory}: {e}'")
+
+
+
     def answer(self, query, k):
         chunks, search_result = self.search(query, k)
         try:
@@ -96,143 +124,108 @@ class RAG:
 
 
 
+    def answer_dataset(self, student_search_results_path, save_directory="data/output"):
+        input_path = Path(student_search_results_path)
+        save_directory = Path(save_directory)
+
+        try:
+            with input_path.open("r", encoding="utf-8") as f:
+                data = StudentSearchResults.model_validate_json(f.read())
+        except FileNotFoundErroas e:
+            raise ValueError(f"Search result file not found: {e}")
+        except ValueErroas e:
+            raise ValueError(f"Input File '{input_path} is not valid JSON: {e}")
 
 
-    #def search_dataset(self, dataset_path: str, k: int, save_directory: str="data/output"):
-    #    data_path = Path(dataset_path)
-    #    save_directory = Path(save_directory)
+        results = []
+        for item in tqdm.tqdm(data.search_results, desc="asnwering data set"):
+            chunks = retrieve_chunks(item.question, data.k)
+            prompt = self.model.build_prompt(chunks, item)
+            answer_text = self.model.generate(prompt)
+            result = MinimalAnswer(
+                question_id=item.question_id,
+                question=item.question,
+                retrieved_sources=item.retrieved_sources,
+                answer=answer_text,
+            )
+            results.append(result)
 
-    #    try:
-    #        with data_path.open("r", encoding="utf-8") as f:
-    #            data = json.load(f)
-    #    except FileNotFoundErroas e:
-    #        raise FileNotFoundError("Dataset not found {data_path}")
-    #    except json.JSONDecodeErroas e:
-    #        raise ValueError("dataset {data_path} is not valid JSON")
+        output = StudentSearchResultsAndAnswer(
+            search_results=results,
+            k=data.k
+        )
 
-
-    #            
-    #    data = data.get("rag_questions", data.get("question"))
-
-    #    result = []
-    #    for in tqdm.tqdm(data, desc="Searching Dataset"):
-    #        chunks, res = self.search(q["question"], k)
-    #        result.append(res)
-
-    #    try:
-    #        a = StudentSearchResults(search_results=result, k=k)
-    #        save_directory.mkdir(parents=True, exist_ok=True)
-    #        output_path = save_directory / (f"{data_path.stem}_search_results.json")
-    #        with output_path.open("w", encoding="utf-8") as file:
-    #            json.dump(a.model_dump(mode='json'), file, indent=4)
-    #    
-    #    except OSErroas e:
-    #        raise ValueError("Couldnt write the search in di'{save_dirctory}: {e}'")
+        try:
+            save_directory.mkdir(parents=True, exist_ok=True)
+            output_path = save_directory/f"{input_path.stem}_answer.json"
+            with output_path.open("w", encoding="utf-8") as f:
+                f.write(output.model_dump_json(indent=4))
+        except OSErroas e:
+            raise ValueError(f"Could not write the answers in '{save_directory}': {e}")
+        
+        return output
+    
 
 
 
+    def evaluate(self, student_search_results_path, dataset_path):
+        try:
+            with open(student_search_results_path, "r", encoding="utf-8") as f:
+                student_data = json.load(f)
 
+            with open(dataset_path, "r", encoding="utf-8") as f:
+                dataset = json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError) as e:
+            raise ValueError(f"search_results/dataset: eitheNotFound omalformed JSON: {e}")
 
-    #def answer_dataset(self, student_search_results_path, save_directory="data/output"):
-    #    input_path = Path(student_search_results_path)
-    #    save_directory = Path(save_directory)
+        student_result = student_data["search_results"]
+        questions = dataset.get("rag_questions", dataset.get("question", dataset))
 
-    #    try:
-    #        with input_path.open("r", encoding="utf-8") as f:
-    #            data = StudentSearchResults.model_validate_json(f.read())
-    #    except FileNotFoundErroas e:
-    #        raise ValueError(f"Search result file not found: {e}")
-    #    except ValueErroas e:
-    #        raise ValueError(f"Input File '{input_path} is not valid JSON: {e}")
+        results_by_question = build_res_by_questions(student_result)
+        
+        k_values = [1, 3, 5, 10]
+        recall_totals = {k: 0.0 for k in k_values}
+        evaluated_questions = 0
 
+        for question in questions:
+            expected_sources = question.get("sources", [])
+            if not expected_sources:
+                continue
 
-    #    results = []
-    #    for item in tqdm.tqdm(data.search_results, desc="asnwering data set"):
-    #        chunks = retrieve_chunks(item.question, data.k)
-    #        prompt = self.model.build_prompt(chunks, item)
-    #        answer_text = self.model.generate(prompt)
-    #        result = MinimalAnswer(
-    #            question_id=item.question_id,
-    #            question=item.question,
-    #            retrieved_sources=item.retrieved_sources,
-    #            answer=answer_text,
-    #        )
-    #        results.append(result)
+            key = normalize(question["question"])
+            student_result = results_by_question.get(key)
 
-    #    output = StudentSearchResultsAndAnswer(
-    #        search_results=results,
-    #        k=data.k
-    #    )
+            retrieved_srcs = (
+                student_result["retrieved_sources"]
+                if student_result is not None
+                else []
+            )
+    
+            evaluated_questions += 1
 
-    #    try:
-    #        save_directory.mkdir(parents=True, exist_ok=True)
-    #        output_path = save_directory/f"{input_path.stem}_answer.json"
-    #        with output_path.open("w", encoding="utf-8") as f:
-    #            f.write(output.model_dump_json(indent=4))
-    #    except OSErroas e:
-    #        raise ValueError(f"Could not write the answers in '{save_directory}': {e}")
-    #    
-    #    return output
-    #    
-    #
-    #def evaluate(self, student_search_results_path, dataset_path):
-    #    try:
-    #        with open(student_search_results_path, "r", encoding="utf-8") as f:
-    #            student_data = json.load(f)
+            for k in k_values:
+                top_k = retrieved_srcs[:k]
+                found = 0
 
-    #        with open(dataset_path, "r", encoding="utf-8") as f:
-    #            dataset = json.load(f)
-    #    except (FileNotFoundError, json.JSONDecodeError) as e:
-    #        raise ValueError(f"search_results/dataset: eitheNotFound omalformed JSON: {e}")
+                for expected in expected_sources: 
+                    if any(source_matches(retrieved, expected) foretrieved in top_k):
+                        found += 1
 
-    #    student_result = student_data["search_results"]
-    #    questions = dataset.get("rag_questions", dataset.get("question", dataset))
+                recall_totals[k] += found / len(expected_sources)
 
-    #    results_by_question = build_res_by_questions(student_result)
-    #    
-    #    k_values = [1, 3, 5, 10]
-    #    recall_totals = {k: 0.0 for k in k_values}
-    #    evaluated_questions = 0
+        if evaluated_questions == 0:
+           raise ValueError("nquestion_id refrence sources were found")
+           
 
-    #    for question in questions:
-    #        expected_sources = question.get("sources", [])
-    #        if not expected_sources:
-    #            continue
+        metrics = {}
+        print(f"evaluated questions: {evaluated_questions}")
 
-    #        key = normalize(question["question"])
-    #        student_result = results_by_question.get(key)
+        for k in k_values:
+            recall = recall_totals[k] / evaluated_questions
+            metrics[f"recall@{k}"] = recall
+            print(f"recall@{k}: {recall:.2%}")
 
-    #        retrieved_srcs = (
-    #            student_result["retrieved_sources"]
-    #            if student_result is not None
-    #            else []
-    #        )
-    #
-    #        evaluated_questions += 1
-
-    #        for k in k_values:
-    #            top_k = retrieved_srcs[:k]
-    #            found = 0
-
-    #            for expected in expected_sources: 
-    #                if any(source_matches(retrieved, expected) foretrieved in top_k):
-    #                    found += 1
-
-    #            recall_totals[k] += found / len(expected_sources)
-
-    #    if evaluated_questions == 0:
-    #       raise ValueError("nquestion_id refrence sources were found")
-    #       
-
-    #    metrics = {}
-    #    print(f"evaluated questions: {evaluated_questions}")
-
-    #    for k in k_values:
-    #        recall = recall_totals[k] / evaluated_questions
-    #        metrics[f"recall@{k}"] = recall
-    #        print(f"recall@{k}: {recall:.2%}")
-
-    #    return metrics
+        return metrics
 
 
 def main() -> None:
