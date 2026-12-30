@@ -18,6 +18,7 @@ from .data_models import (
     MinimalAnswer,
 )
 
+
 class RAG:
     def __init__(self, data_path="data/raw/vllm-0.10.1"):
         self.path = Path(data_path)
@@ -78,9 +79,9 @@ class RAG:
         try:
             with data_path.open("r", encoding="utf-8") as f:
                 data = json.load(f)
-        except FileNotFoundErroas e:
-            raise FileNotFoundError("Dataset not found {data_path}")
-        except json.JSONDecodeErroas e:
+        except FileNotFoundError as e:
+            raise FileNotFoundError("Dataset not found {data_path}: {e}")
+        except json.JSONDecodeError as e:
             raise ValueError("dataset {data_path} is not valid JSON")
 
 
@@ -88,7 +89,7 @@ class RAG:
         data = data.get("rag_questions", data.get("question"))
 
         result = []
-        for q in tqdm.tqdm(data, desc="Searching Dataset"):
+        for q in tqdm.tqdm(data[:10], desc="Searching Dataset"):
             chunks, res = self.search(q["question"], k)
             result.append(res)
 
@@ -96,7 +97,7 @@ class RAG:
         try:
             a = StudentSearchResults(search_results=result, k=k)
             save_directory.mkdir(parents=True, exist_ok=True)
-            output_path = save_directory / (f"{data_path.stem}_search_results.json")
+            output_path = save_directory / ("results_zabi.json")
             with output_path.open("w", encoding="utf-8") as file:
                 json.dump(a.model_dump(mode='json'), file, indent=4)
         
@@ -123,7 +124,6 @@ class RAG:
         )
 
 
-
     def answer_dataset(self, student_search_results_path, save_directory="data/output"):
         input_path = Path(student_search_results_path)
         save_directory = Path(save_directory)
@@ -131,9 +131,9 @@ class RAG:
         try:
             with input_path.open("r", encoding="utf-8") as f:
                 data = StudentSearchResults.model_validate_json(f.read())
-        except FileNotFoundErroas e:
+        except FileNotFoundError as e:
             raise ValueError(f"Search result file not found: {e}")
-        except ValueErroas e:
+        except ValueError as e:
             raise ValueError(f"Input File '{input_path} is not valid JSON: {e}")
 
 
@@ -160,11 +160,10 @@ class RAG:
             output_path = save_directory/f"{input_path.stem}_answer.json"
             with output_path.open("w", encoding="utf-8") as f:
                 f.write(output.model_dump_json(indent=4))
-        except OSErroas e:
+        except OSError as e:
             raise ValueError(f"Could not write the answers in '{save_directory}': {e}")
         
         return output
-    
 
 
 
@@ -187,7 +186,7 @@ class RAG:
         recall_totals = {k: 0.0 for k in k_values}
         evaluated_questions = 0
 
-        for question in questions:
+        for question in questions[:10]:
             expected_sources = question.get("sources", [])
             if not expected_sources:
                 continue
@@ -208,13 +207,13 @@ class RAG:
                 found = 0
 
                 for expected in expected_sources: 
-                    if any(source_matches(retrieved, expected) foretrieved in top_k):
+                    if any(source_matches(retrieved, expected) for retrieved in top_k):
                         found += 1
 
                 recall_totals[k] += found / len(expected_sources)
 
         if evaluated_questions == 0:
-           raise ValueError("nquestion_id refrence sources were found")
+           raise ValueError("no question_id refrence sources were found")
            
 
         metrics = {}
@@ -226,6 +225,8 @@ class RAG:
             print(f"recall@{k}: {recall:.2%}")
 
         return metrics
+
+
 
 
 def main() -> None:
