@@ -89,7 +89,7 @@ class RAG:
         data = data.get("rag_questions", data.get("question"))
 
         result = []
-        for q in tqdm.tqdm(data[:10], desc="Searching Dataset"):
+        for q in tqdm.tqdm(data, desc="Searching Dataset"):
             chunks, res = self.search(q["question"], k)
             result.append(res)
 
@@ -186,7 +186,7 @@ class RAG:
         recall_totals = {k: 0.0 for k in k_values}
         evaluated_questions = 0
 
-        for question in questions[:10]:
+        for question in questions:
             expected_sources = question.get("sources", [])
             if not expected_sources:
                 continue
